@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a2f6b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Reisebuch</title>
+<meta name="claude:search" content="Ein digitales Reisebuch im Stil eines linierten Notizhefts: Reisen anlegen, Tagebucheinträge pro Tag schreiben und Ausgaben in Spalten wie Diverses, Übernachtung, Benzin und Maut erfassen. Die App rechnet Summen, Kosten pro Tag, Durchschnittsgeschwindigkeit und Verbrauch aus. Ähnlich einem Fahrtenbuch, Reisetagebuch oder Camping-Kassenbuch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6fb,#0d1424);--paper:light-dark(#ffffff,#151e33);--ink:light-dark(#18213a,#e7ecf7);--muted:light-dark(#5b6684,#9aa6c4);
+--blue:light-dark(#1f3a93,#7d9bff);--band:#1a2f6b;--line:light-dark(#dfe5f2,#26314d);--rule:light-dark(#e9b3c2,#7a3a4d);--acc:#ffb020;--acc-ink:#2a1a00;--danger:light-dark(#b3261e,#ff8a80);
+--c0:#5b6cff;--c1:#1ba37a;--c2:#e8862a;--c3:#c8418b;--c4:#2a9fd6;--c5:#8a6d3b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+h1,h2,h3{font-family:Kalam,cursive;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
+button.pri{background:var(--acc);color:var(--acc-ink)}
+button.ghost{background:transparent;color:var(--blue)}
+button.del{background:transparent;color:var(--danger)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper)}
+textarea{min-height:110px;resize:vertical;font-family:Kalam,cursive;font-size:19px;line-height:1.5}
+label{display:block;font-size:14px;color:var(--muted);font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff}
+header .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:22px}
+header h1{font-size:clamp(34px,6vw,50px);flex:1}
+header p{margin:0;color:#c5d0f0;font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding-block:28px;align-items:center}
+.hero svg{width:100%;height:auto;max-height:280px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--paper);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:28px;font-weight:700;color:var(--blue);line-height:1.15}
+.stat span{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding-bottom:40px}
+.trip{display:block;text-align:start;height:auto;padding:0;background:var(--paper);border-radius:16px;overflow:hidden;font-weight:400;box-shadow:0 1px 0 var(--line)}
+.trip .cv{background:var(--blue);color:#fff;padding:18px 18px 14px;position:relative}
+.trip .cv::after{content:"";position:absolute;right:18px;top:0;bottom:0;width:10px;background:var(--acc);opacity:.9}
+.trip h3{font-size:26px;padding-right:24px}
+.trip .cv small{color:#d6def7;font-size:14px}
+.trip .bd{padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.trip .bd b{font-size:20px}
+.trip .bd span{color:var(--muted);font-size:14px}
+.empty{background:var(--paper);border-radius:16px;padding:32px;text-align:center}
+.empty p{color:var(--muted);max-width:52ch;margin:8px auto 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+/* trip view */
+.thead{padding-block:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.thead h2{font-size:clamp(32px,5vw,48px);color:var(--blue)}
+.thead p{margin:4px 0 0;color:var(--muted)}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-top:20px;overflow-x:auto}
+.tabs button{background:transparent;border-radius:10px 10px 0 0;color:var(--muted);flex:none}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--blue);box-shadow:inset 0 -3px 0 var(--acc)}
+.panel{display:none;padding:20px 0 48px}.panel.on{display:block}
+.paper{background:var(--paper);border-radius:16px;padding:20px 20px 20px 56px;position:relative;
+background-image:linear-gradient(90deg,transparent 40px,var(--rule) 40px,var(--rule) 41px,transparent 41px),repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px);background-attachment:local}
+.form{background:var(--paper);border-radius:16px;padding:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px;align-items:end}
+.form .wide{grid-column:1/-1}
+.entry{padding:0 0 18px;line-height:34px}
+.entry .d{font-family:Kalam,cursive;font-weight:700;color:var(--blue);font-size:20px;margin-right:8px}
+.entry .t{font-family:Kalam,cursive;font-size:20px;white-space:pre-wrap}
+.entry .act{display:inline-flex;gap:2px;vertical-align:middle}
+.entry .act button{min-height:36px;padding:0 10px;font-size:14px}
+table{border-collapse:collapse;width:100%}
+.ledger{background:var(--paper);border-radius:16px}
+.ledger table{min-width:640px}
+.ledger th,.ledger td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ledger th{font-size:14px;color:var(--muted);font-weight:600}
+.ledger th:nth-child(-n+2),.ledger td:nth-child(-n+2){text-align:left}
+.ledger td.name{white-space:normal;min-width:180px}
+.ledger td.num{font-variant-numeric:tabular-nums}
+.ledger td.dt{color:var(--blue);font-weight:600}
+.ledger tr.sum td{font-weight:700;border-top:3px double var(--ink);border-bottom:0}
+.ledger tr.rowx{cursor:pointer}.ledger tr.rowx:hover td{background:light-dark(#f3f6ff,#1b2642)}
+.ledger td.x{width:44px;padding:0}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;gap:10px;align-items:center}
+.bar .tr{height:22px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar .tr i{display:block;height:100%}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--paper);border-radius:16px;padding:20px}
+.card h3{font-size:26px;margin-bottom:14px;color:var(--blue)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.note{font-size:13px;color:var(--muted)}
+dialog{border:0;border-radius:18px;padding:0;background:var(--paper);color:var(--ink);width:min(560px,94vw)}
+dialog::backdrop{background:#0a1230aa}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h3{font-size:28px;color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 8px 8px 18px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:9}
+.toast button{background:transparent;color:var(--acc)}
+.banner{background:light-dark(#fff4d6,#3a2c05);color:light-dark(#5a4000,#ffe2a0);padding:10px 14px;border-radius:12px;font-size:14px;margin-top:16px}
+.sky{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
+.sky legend{font-size:14px;color:var(--muted);font-weight:500;margin-bottom:6px;padding:0}
+.sky button{background:var(--paper);border:2px solid var(--line);font-weight:500;display:inline-flex;gap:6px;align-items:center}
+.sky button span{font-size:22px;line-height:1}
+.sky button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#fff4d6,#3a2c05)}
+.wxrow{display:grid;grid-template-columns:4.2em 2em minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:start;background:transparent;border-radius:0;border-bottom:1px solid var(--line);padding:8px 2px;min-height:48px;font-weight:400;height:auto}
+.wxrow .d{color:var(--blue);font-weight:600}.wxrow .i{font-size:24px}.wxrow .n{color:var(--muted);font-size:14px;grid-column:3/-1}
+.wxrow.none{color:var(--muted)}
+.wxbig{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-bottom:16px}
+.entry .w{font-size:20px;margin-right:6px}
+[hidden]{display:none!important}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.hero svg{max-height:180px}.paper{padding-left:50px}.bar{grid-template-columns:90px minmax(0,1fr) 90px}}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;background:var(--paper);z-index:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.wide2{grid-column:span 2}
+.orig{display:block;font-size:13px;color:var(--muted)}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--line);color:var(--ink);font-weight:600;font-size:16px;cursor:pointer}
+input:disabled{opacity:.6}
+@media(max-width:500px){.wide2{grid-column:1/-1}}
+.stat b{font-size:clamp(18px,3vw,24px)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;min-height:22px;height:22px;margin:0;flex:none;accent-color:#1f3a93}
+.banner.row{margin-top:12px}
+.banner button{background:#ffb020;color:#2a1a00}.banner button.ghost{background:transparent;color:inherit}
+.fuelf{display:contents}
+.clist{display:none;background:var(--paper);border-radius:16px;padding:4px 14px}
+.crow{display:grid;grid-template-columns:2.9em minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;height:auto;min-height:52px;padding:8px 0;background:transparent;border-radius:0;border-bottom:1px solid var(--line);text-align:start;font-weight:400}
+.crow .d{color:var(--blue);font-weight:600;font-size:14px}.crow .t{overflow-wrap:anywhere;line-height:1.3}
+.crow small{display:block;font-size:13px;color:var(--muted)}
+.crow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.csum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;font-variant-numeric:tabular-nums}
+.csum strong{border-top:3px double var(--ink);padding-top:6px;margin-top:4px}
+.stars{color:light-dark(#b26a00,#ffc04d);letter-spacing:2px;white-space:nowrap}
+.starpick{display:flex;gap:4px;border:0;margin:0;padding:0}
+.starpick legend{font-size:14px;color:var(--muted);font-weight:500;padding:0}
+.starpick button{font-size:26px;padding:0;width:44px;background:transparent;color:light-dark(#b26a00,#ffc04d)}
+.place{display:block;width:100%;height:auto;text-align:start;font-weight:400;background:var(--paper);border-radius:16px;padding:14px 16px;line-height:1.45}
+.place strong{font-size:18px;margin-right:8px;overflow-wrap:anywhere}
+.place small{display:block;color:var(--muted);font-size:14px}
+.place p{margin:6px 0 0;font-family:Kalam,cursive;font-size:18px;overflow-wrap:anywhere}
+.places{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+@media(max-width:639px){
+.wrap{padding:0 14px}
+.clist{display:block}.ledger{display:none}
+.trip-open header{display:none}
+.thead{padding-block:8px 10px;gap:0 8px;align-items:center}
+.thead .sp{display:contents}.thead #back{order:1;margin-right:auto}.thead #editTrip{order:2;background:transparent;color:var(--blue);padding:0}
+.thead h2{order:3;flex:1 0 100%;font-size:28px}.thead p{order:4;flex:1 0 100%;font-size:14px;margin-top:2px}
+#tStats{grid-template-columns:repeat(3,auto);gap:0;background:var(--paper);border-radius:14px;justify-content:space-between;padding:8px 12px}
+#tStats .stat{background:none;padding:0}#tStats .stat b{font-size:17px}#tStats .stat span{font-size:13px}#tStats .stat:nth-child(4){display:none}
+.tabs{margin-top:10px;gap:0}.tabs button{flex:1 1 auto;padding:0 3px;font-size:13px}
+.panel{padding-top:12px}
+.form{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:10px}
+.form input,.form select,dialog input,dialog select{padding-inline:8px}
+dialog form{padding:18px}dialog .kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Reisebuch</h1>
+  <button class="pri" id="newTrip">+ Neue Reise</button>
+</div></header>
+
+<main>
+<div class="wrap"><div class="banner row" id="bkBanner" hidden><span class="sp" id="bkBannerT" style="flex:1 1 200px"></span><button id="bkNow">Jetzt sichern</button><button class="ghost" id="bkLater">Später</button></div></div>
+<section id="home" class="wrap">
+  <div class="hero">
+    <div>
+      <h2 style="font-size:clamp(30px,5vw,44px)">Wo warst du unterwegs?</h2>
+      <p style="color:var(--muted);max-width:52ch">Wie im Heft: pro Reise ein Tagebuch, eine Ausgabenliste mit Spalten für Diverses, Nacht, Benzin und Maut – und am Schluss die Abrechnung in CHF mit Strecke, Fahrzeit und Verbrauch.</p>
+      <div class="stats" id="allStats"></div>
+    </div>
+    <svg viewBox="0 0 400 260" role="img" aria-label="Kleiner Campervan auf einer Strasse unter Hügeln">
+      <rect width="400" height="260" rx="18" fill="#1a2f6b"/>
+      <circle cx="320" cy="62" r="26" fill="#ffb020"/>
+      <path d="M0 170 Q70 110 150 150 T300 130 T400 145 V260 H0Z" fill="#2c4aa8"/>
+      <path d="M0 200 Q100 160 200 190 T400 180 V260 H0Z" fill="#3a5cc7"/>
+      <path d="M0 232 H400" stroke="#ffffff55" stroke-width="3" stroke-dasharray="18 14"/>
+      <g transform="translate(120 160)">
+        <rect x="0" y="10" width="150" height="58" rx="12" fill="#f4f6fb"/>
+        <path d="M110 10 h20 q20 0 20 22 v14 h-40z" fill="#ffb020"/>
+        <rect x="14" y="22" width="34" height="20" rx="4" fill="#9fb5f5"/>
+        <rect x="58" y="22" width="34" height="20" rx="4" fill="#9fb5f5"/>
+        <rect x="118" y="18" width="22" height="18" rx="4" fill="#9fb5f5"/>
+        <rect x="0" y="48" width="150" height="6" fill="#ffb020"/>
+        <rect x="20" y="-4" width="70" height="14" rx="4" fill="#c5d0f0"/>
+        <circle cx="34" cy="70" r="13" fill="#18213a"/><circle cx="34" cy="70" r="5" fill="#c5d0f0"/>
+        <circle cx="118" cy="70" r="13" fill="#18213a"/><circle cx="118" cy="70" r="5" fill="#c5d0f0"/>
+      </g>
+    </svg>
+  </div>
+  <div id="storeNote" class="banner" hidden></div>
+  <div class="row" style="margin:12px 0 14px">
+    <h2 style="font-size:30px" class="sp">Meine Reisen</h2>
+  </div>
+  <div id="tripList" class="grid"></div>
+  <div id="allPlaces" style="margin-bottom:32px" hidden>
+    <h2 style="font-size:30px;margin-bottom:12px">Meine Stellplätze</h2>
+    <label style="margin-bottom:12px">Suchen<input type="search" id="plSearch" placeholder="Ort, Name oder Notiz"></label>
+    <div class="places" id="allPlacesList"></div>
+  </div>
+  <div class="card" style="margin-bottom:40px">
+    <h3>Sicherung</h3>
+    <p class="note" style="font-size:15px;margin-top:-6px">Die Daten liegen nur auf diesem Gerät. Speichere ab und zu ein Backup (z. B. in Google Drive oder per Mail an dich), damit nichts verloren geht. <span id="lastBk"></span></p>
+    <div class="row">
+      <button class="pri" id="bkShare" hidden>Backup senden (Drive, Mail …)</button>
+      <button id="bkSave">Backup auf dem Gerät speichern</button>
+      <label class="filebtn" for="bkFile">Backup laden</label>
+      <input type="file" id="bkFile" accept=".json,.txt,application/json,text/plain" hidden>
+    </div>
+  </div>
+</section>
+
+<section id="tripView" class="wrap" hidden>
+  <div class="thead">
+    <div class="sp">
+      <button class="ghost" id="back" style="padding-left:0">← Reisen</button>
+      <h2 id="tTitle"></h2>
+      <p id="tSub"></p>
+    </div>
+    <button id="editTrip">Bearbeiten</button>
+  </div>
+  <div class="stats" id="tStats"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="diary" aria-selected="true">Tagebuch</button>
+    <button role="tab" data-tab="costs" aria-selected="false">Ausgaben</button>
+    <button role="tab" data-tab="places" aria-selected="false">Plätze</button>
+    <button role="tab" data-tab="wx" aria-selected="false">Wetter</button>
+    <button role="tab" data-tab="sum" aria-selected="false">Abrechnung</button>
+  </div>
+
+  <div class="panel on" id="p-diary">
+    <form class="form" id="fDiary">
+      <label>Datum (von)<input type="date" id="dDate" required></label>
+      <label>bis (optional)<input type="date" id="dDate2"></label>
+      <label class="wide">Was habt ihr erlebt?<textarea id="dText" placeholder="Abfahrt am Nachmittag, erster Abend am See …" required></textarea></label>
+      <div class="row wide"><span class="sp"></span><button class="pri" type="submit">Eintrag speichern</button></div>
+    </form>
+    <div class="paper" id="diaryList"></div>
+  </div>
+
+  <div class="panel" id="p-costs">
+    <form class="form" id="fCost">
+      <label class="wide2">Beschreibung<input id="cDesc" placeholder="Camping Seeblick 2×" required></label>
+      <label>Datum<input type="date" id="cDate" required></label>
+      <label>Kategorie<select id="cCat"></select></label>
+      <label>Betrag<input id="cAmt" inputmode="decimal" placeholder="0.00" required></label>
+      <label>Währung<select id="cCur" class="cursel"></select></label>
+      <label>Kurs → CHF<input id="cRate" inputmode="decimal"></label>
+      <p class="note" id="cInfo" style="margin:0"></p>
+      <div class="fuelf" id="cFuel" hidden>
+        <label>Liter<input id="cLit" inputmode="decimal" placeholder="46.1"></label>
+        <label>Kilometerstand<input id="cOdo" inputmode="numeric" placeholder="84320"></label>
+        <label class="chk wide"><input type="checkbox" id="cFull" checked>Vollgetankt</label>
+      </div>
+      <div class="row wide"><span class="sp"></span><button class="pri" type="submit">Hinzufügen</button></div>
+    </form>
+    <div class="ledger scroll"><table id="ledger"></table></div>
+    <div class="clist" id="costList"></div>
+    <p class="note" id="rateNote" hidden></p>
+    <p class="note">Beträge in CHF umgerechnet. Tippe auf eine Zeile, um sie zu bearbeiten.</p>
+  </div>
+
+  <div class="panel" id="p-places">
+    <div class="row" style="margin-bottom:12px"><button class="pri" id="newPlace">+ Stellplatz</button></div>
+    <div class="places" id="placeList"></div>
+  </div>
+
+  <div class="panel" id="p-wx">
+    <form class="form" id="fWx">
+      <label>Datum<input type="date" id="wDate" required></label>
+      <label>Höchst °C<input type="number" step="any" inputmode="decimal" id="wMax" placeholder="24"></label>
+      <label>Tiefst °C<input type="number" step="any" inputmode="decimal" id="wMin" placeholder="12"></label>
+      <fieldset class="wide sky" id="wSky"><legend>Wie war das Wetter?</legend></fieldset>
+      <label class="wide">Notiz<input id="wNote" placeholder="morgens Nebel, ab Mittag sonnig"></label>
+      <div class="row wide"><button type="button" class="del" id="wDel" hidden>Eintrag löschen</button><span class="sp"></span><button class="pri" type="submit" id="wSave">Speichern</button></div>
+    </form>
+    <div class="two">
+      <div class="card"><h3>Übersicht</h3><div id="wxSum"></div></div>
+      <div class="card"><h3>Tag für Tag</h3><div id="wxList"></div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-sum">
+    <div class="two">
+      <div class="card"><h3>Ausgaben nach Kategorie</h3><div class="bars" id="catBars"></div></div>
+      <div class="card">
+        <h3>Fahrt</h3>
+        <form id="fDrive" class="kv">
+          <label>Strecke (km)<input id="vKm" inputmode="decimal"></label>
+          <label>Fahrzeit (h)<input id="vHrs" inputmode="decimal"></label>
+          <label>Verbrauch (l/100 km)<input id="vCons" inputmode="decimal"></label>
+        </form>
+        <div class="stats" id="driveStats" style="margin-top:16px"></div>
+        <p class="note" id="fuelNote"></p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Nach Währung</h3><div class="bars" id="curBars"></div></div>
+    <div class="card" style="margin-top:16px">
+      <h3>Export</h3>
+      <div class="row">
+        <button id="dlCsv">Ausgaben als CSV</button>
+        <button id="cpTxt">Abrechnung kopieren</button>
+        <button class="del" id="delTrip">Reise löschen</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlgTrip"><form method="dialog" id="fTrip">
+  <h3 id="dlgTripH">Neue Reise</h3>
+  <label>Titel<input id="tName" placeholder="Sommerferien am See" required></label>
+  <div class="kv">
+    <label>Von<input type="date" id="tFrom"></label>
+    <label>Bis<input type="date" id="tTo"></label>
+    <label>Übliche Währung unterwegs<select id="tCur" class="cursel"></select></label>
+  </div>
+  <label>Spalten / Kategorien (mit Komma getrennt)<input id="tCats"></label>
+  <label>Notiz (Stellplatz, Fahrzeug, Mitreisende …)<input id="tNote"></label>
+  <div class="row"><span class="sp"></span><button type="button" class="ghost" id="tCancel">Abbrechen</button><button class="pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dlgCost"><form method="dialog" id="fCostE">
+  <h3>Ausgabe bearbeiten</h3>
+  <label>Beschreibung<input id="eDesc"></label>
+  <div class="kv">
+    <label>Datum<input type="date" id="eDate"></label>
+    <label>Kategorie<select id="eCat"></select></label>
+    <label>Betrag<input id="eAmt" inputmode="decimal"></label>
+    <label>Währung<select id="eCur" class="cursel"></select></label>
+    <label>Kurs → CHF<input id="eRate" inputmode="decimal"></label>
+    <div class="fuelf" id="eFuel" hidden>
+      <label>Liter<input id="eLit" inputmode="decimal"></label>
+      <label>Kilometerstand<input id="eOdo" inputmode="numeric"></label>
+      <label class="chk"><input type="checkbox" id="eFull">Vollgetankt</label>
+    </div>
+  </div>
+  <p class="note" id="eInfo"></p>
+  <div class="row"><button type="button" class="del" id="eDel">Löschen</button><span class="sp"></span><button type="button" class="ghost" id="eCancel">Abbrechen</button><button class="pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dlgPlace"><form method="dialog" id="fPlace">
+  <h3 id="dlgPlaceH">Neuer Stellplatz</h3>
+  <label>Name und Ort<input id="pName" placeholder="Camping Seeblick" required></label>
+  <div class="kv">
+    <label>Platz-Nr.<input id="pSpot" placeholder="24"></label>
+    <label>Nächte<input id="pNights" inputmode="numeric" placeholder="1"></label>
+    <label>Ankunft<input type="date" id="pDate"></label>
+    <label>Preis total<input id="pPrice" inputmode="decimal" placeholder="0.00"></label>
+    <label>Währung<select id="pCur" class="cursel"></select></label>
+  </div>
+  <fieldset class="starpick" id="pStars"><legend>Bewertung</legend></fieldset>
+  <label>Notiz<textarea id="pNote" placeholder="ruhig, direkt am Wasser"></textarea></label>
+  <label class="chk" id="pCostL"><input type="checkbox" id="pCost"><span id="pCostT"></span></label>
+  <div class="row"><button type="button" class="del" id="pDel">Löschen</button><span class="sp"></span><button type="button" class="ghost" id="pCancel">Abbrechen</button><button class="pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dlgDiary"><form method="dialog" id="fDiaryE">
+  <h3>Eintrag bearbeiten</h3>
+  <div class="kv"><label>Datum<input type="date" id="gDate"></label><label>bis<input type="date" id="gDate2"></label></div>
+  <label>Text<textarea id="gText"></textarea></label>
+  <div class="row"><button type="button" class="del" id="gDel">Löschen</button><span class="sp"></span><button type="button" class="ghost" id="gCancel">Abbrechen</button><button class="pri" type="submit">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dlgAsk"><form method="dialog">
+  <h3 id="askH">Sicher?</h3><p id="askP"></p>
+  <div class="row"><span class="sp"></span><button value="no" class="ghost">Abbrechen</button><button value="yes" class="pri" id="askYes">OK</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" hidden><span id="toastT"></span><button id="toastU">Rückgängig</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE='CHF';
+const CURS=['CHF','EUR','USD','GBP','SEK','NOK','DKK','CZK','PLN','HUF','RON','TRY','ISK','JPY','CAD','AUD','NZD','THB'];
+const DEF_CATS=['Diverses','Nacht','Benzin','Maut'];
+const COLORS=['var(--c0)','var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'];
+const SKY=[['sun','☀️','sonnig'],['part','🌤️','leicht bewölkt'],['cloud','☁️','bewölkt'],['rain','🌧️','Regen'],['storm','⛈️','Gewitter'],['snow','🌨️','Schnee'],['fog','🌫️','Nebel'],['wind','💨','windig']];
+const skyOf=k=>SKY.find(x=>x[0]===k);
+const LS='reisebuch.v1',LSR='reisebuch.rates',LSB='reisebuch.lastBackup',LSC='reisebuch.changes',LSF='reisebuch.firstChange',LSZ='reisebuch.snooze';
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fd=(s,y)=>{const d=pd(s);return d?d.getDate()+'.'+(d.getMonth()+1)+'.'+(y?String(d.getFullYear()):''):''};
+const num=v=>{if(v==null||v==='')return NaN;let s=String(v).replace(/['’\s]/g,'');if(/,\d{1,4}$/.test(s)&&!/\.\d/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');return parseFloat(s)};
+const money=(n,c=BASE)=>{try{return new Intl.NumberFormat('de-CH',{style:'currency',currency:c}).format(n||0)}catch{return (n||0).toFixed(2)+' '+c}};
+const nf=(n,d=0)=>new Intl.NumberFormat('de-CH',{maximumFractionDigits:d,minimumFractionDigits:d}).format(n);
+const days=t=>{const a=pd(t.from),b=pd(t.to);return a&&b&&b>=a?Math.round((b-a)/864e5)+1:0};
+const chf=c=>(+c.amount||0)*(c.cur&&c.cur!==BASE?(+c.rate||0):1);
+document.querySelectorAll('.cursel').forEach(s=>s.innerHTML=CURS.map(c=>`<option>${c}</option>`).join(''));
+
+let trips=[],cur=null,ui={view:'home',trip:null,tab:'diary'};
+
+/* ---------- Speicher (nur dieses Gerät) ---------- */
+function load(){try{trips=JSON.parse(localStorage.getItem(LS)||'[]')}catch{trips=[]}}
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,String(v))}catch{}};
+const asJson=(x,sp)=>JSON.stringify(x,(k,v)=>k==='_t'?undefined:v,sp);
+function save(){
+  try{localStorage.setItem(LS,asJson(trips))}catch(e){note('Achtung: Speichern auf diesem Gerät nicht möglich. Bitte Backup speichern!')}
+  if(!get(LSF))put(LSF,Date.now());
+  put(LSC,(+get(LSC)||0)+1);backupBanner();
+}
+function persist(t){if(t.sample&&t.updated)delete t.sample;t.updated=Date.now();save()}
+/* Erinnerung: ab 10 Änderungen oder 14 Tage nach der ersten ungesicherten Änderung */
+function backupBanner(){
+  const n=+get(LSC)||0,first=+get(LSF)||Date.now();
+  const due=trips.some(t=>!t.sample)&&(n>=10||(n>0&&Date.now()-first>14*864e5))&&Date.now()>(+get(LSZ)||0);
+  $('bkBannerT').textContent=`${n} ${n===1?'Änderung ist':'Änderungen sind'} noch nicht gesichert. Die Daten liegen nur auf diesem Gerät.`;
+  $('bkBanner').hidden=!due;
+}
+function note(m){$('storeNote').textContent=m;$('storeNote').hidden=!m}
+try{navigator.storage?.persist?.()}catch{}
+
+/* ---------- Wechselkurse (EZB via frankfurter) ---------- */
+let rates={};try{rates=JSON.parse(localStorage.getItem(LSR)||'{}')}catch{}
+async function getRate(c,date){
+  if(c===BASE)return {rate:1};
+  const d=date&&date<=today()?date:today();
+  const key=c+'@'+d;
+  if(rates[key]&&d<today())return rates[key];
+  // v2 mit EZB als Quelle, die ältere v1 als Reserve
+  const urls=navigator.onLine===false?[]:[`https://api.frankfurter.dev/v2/rate/${c}/${BASE}?date=${d}&providers=ECB`,`https://api.frankfurter.dev/v1/${d}?base=${c}&symbols=${BASE}`];
+  for(const u of urls){
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+    try{
+      const r=await fetch(u,{signal:ctl.signal});
+      if(!r.ok)continue;const j=await r.json(),v=+(j?.rate??j?.rates?.[BASE]);
+      if(v>0){const res={rate:v,date:/^\d{4}-\d\d-\d\d$/.test(j.date)?j.date:d};rates[key]=res;put(LSR,JSON.stringify(rates));return res}
+    }catch{}finally{clearTimeout(tm)}
+  }
+  const known=Object.entries(rates).filter(([k])=>k.startsWith(c+'@')).sort((a,b)=>a[0]<b[0]?-1:1).pop();
+  return known?{...known[1],stale:true}:null;
+}
+/* Herkunft des Kurses im Formular: auto | manual | open (wird später nachgeholt) */
+const rateSrc={};
+function showRate(rateId,infoId,c){$(rateId).closest('label').hidden=c===BASE;$(infoId).hidden=c===BASE}
+function rateWiring(dateId,curId,rateId,infoId){
+  let seq=0;
+  const upd=async()=>{
+    const c=$(curId).value,my=++seq;showRate(rateId,infoId,c);
+    if(c===BASE){$(rateId).value='1';rateSrc[rateId]='auto';$(infoId).textContent='';return}
+    $(rateId).value='';rateSrc[rateId]='open';$(infoId).textContent='Kurs wird geholt …';
+    const r=await getRate(c,$(dateId).value);if(my!==seq)return;
+    if(!r){$(infoId).textContent='Kein Kurs verfügbar. Du kannst trotzdem speichern, die App holt ihn später nach.';return}
+    $(rateId).value=String(+r.rate.toFixed(5));rateSrc[rateId]=r.stale?'open':'auto';
+    $(infoId).textContent=r.stale?`Vorläufiger Kurs vom ${fd(r.date,1)}. Der richtige wird später nachgeholt.`:`EZB-Kurs vom ${fd(r.date,1)}. Du kannst ihn überschreiben.`;
+  };
+  $(curId).addEventListener('change',upd);$(dateId).addEventListener('change',upd);
+  $(rateId).addEventListener('input',()=>{seq++;const has=$(rateId).value.trim()!=='';rateSrc[rateId]=has?'manual':'open';$(infoId).textContent=has?'Eigener Kurs':'Leer lassen: Die App holt den Kurs später nach.'});
+  return {upd,stop:()=>{seq++}};
+}
+const newRate=rateWiring('cDate','cCur','cRate','cInfo'),editRate=rateWiring('eDate','eCur','eRate','eInfo');
+/* Offline erfasste Ausgaben bekommen den richtigen Tageskurs, sobald Internet da ist */
+let filling=false,again=false;
+async function fillRates(){
+  if(filling){again=true;return}
+  filling=true;let n=0;const failed=new Set();
+  try{
+    for(const t of trips)for(const c of t.costs||[]){
+      if(!c.pending||failed.has(c.cur))continue;
+      const cu=c.cur,d=c.date,r=await getRate(cu,d);
+      if(!r||r.stale){failed.add(cu);continue}
+      if(c.pending&&c.cur===cu&&c.date===d){c.rate=r.rate;delete c.pending;n++}
+    }
+  }finally{filling=false}
+  if(n){save();render();toast(n===1?'1 Kurs nachgeholt':n+' Kurse nachgeholt')}
+  if(again){again=false;fillRates()}
+}
+addEventListener('online',fillRates);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fillRates();backupBanner()}});
+
+/* ---------- Anzeige ---------- */
+const total=t=>(t.costs||[]).reduce((s,c)=>s+chf(c),0);
+const catsOf=t=>t.cats?.length?t.cats:DEF_CATS;
+const isFuel=c=>/benzin|diesel|sprit|treibstoff|kraftstoff|tank/i.test(c||'');
+const nightCat=t=>catsOf(t).find(c=>/nacht|platz|camping/i.test(c))||catsOf(t)[0];
+/* Verbrauch von Volltankung zu Volltankung: alles, was nach der ersten getankt wurde, durch die Strecke dazwischen */
+function fuelStats(t){
+  const f=(t.costs||[]).filter(c=>isFuel(c.cat)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.odo&&b.odo?a.odo-b.odo:(a.ts||0)-(b.ts||0)));
+  const res={litres:f.reduce((s,c)=>s+(+c.litres||0),0),cons:0,km:0,msg:''};
+  const odo=f.filter(c=>c.odo>0),full=odo.filter(c=>c.full);
+  if(!f.length)return res;
+  if(odo.some((c,i)=>i&&c.odo<=odo[i-1].odo))res.msg='Die Kilometerstände steigen nicht von Tankung zu Tankung. Bitte prüfen.';
+  else if(full.length<2)res.msg='Für den Verbrauch braucht es zwei Volltankungen mit Liter und Kilometerstand.';
+  else{
+    const a=full[0],b=full[full.length-1],mid=f.slice(f.indexOf(a)+1,f.indexOf(b)+1);
+    if(mid.some(c=>!(c.litres>0)))res.msg='Bei einer Tankung fehlen die Liter, darum wird kein Verbrauch berechnet.';
+    else{res.km=b.odo-a.odo;res.cons=mid.reduce((s,c)=>s+c.litres,0)/res.km*100;res.msg=`Verbrauch aus den Tankungen berechnet, über ${nf(res.km)} km.`}
+  }
+  return res;
+}
+const starTxt=n=>n?`<span class="stars" role="img" aria-label="${+n} von 5 Sternen">${'★'.repeat(Math.min(5,+n))}${'☆'.repeat(Math.max(0,5-n))}</span>`:'';
+function placeCard(p,t,home){
+  const n=+p.nights||0;
+  const l=[home?t.title:'',p.date?fd(p.date,home):'',n?n+(n===1?' Nacht':' Nächte'):'',p.spot?'Platz '+p.spot:'',p.price!=null?money(p.price,p.cur)+(n>1?` (${money(p.price/n,p.cur)} pro Nacht)`:''):''].filter(Boolean).join(' · ');
+  return `<button type="button" class="place" data-pl="${esc(p.id)}" data-pt="${esc(t.id)}"><strong>${esc(p.name)}</strong>${starTxt(p.stars)}<small>${esc(l)}</small>${p.note?`<p>${esc(p.note)}</p>`:''}</button>`;
+}
+function renderAllPlaces(){
+  const all=[...trips].sort((a,b)=>(b.from||'').localeCompare(a.from||'')).flatMap(t=>(t.places||[]).map(p=>[p,t]));
+  $('allPlaces').hidden=!all.length;
+  const q=$('plSearch').value.trim().toLowerCase();
+  const hit=all.filter(([p,t])=>[p.name,p.spot,p.note,t.title].join(' ').toLowerCase().includes(q));
+  $('allPlacesList').innerHTML=hit.map(([p,t])=>placeCard(p,t,true)).join('')||'<p class="note">Nichts gefunden.</p>';
+}
+function render(){document.body.classList.toggle('trip-open',ui.view==='trip');$('home').hidden=ui.view!=='home';$('tripView').hidden=ui.view!=='trip';ui.view==='home'?renderHome():renderTrip()}
+function renderHome(){
+  const list=[...trips].sort((a,b)=>(b.from||'').localeCompare(a.from||''));
+  renderAllPlaces();
+  const km=trips.reduce((s,t)=>s+(+t.km||0),0),d=trips.reduce((s,t)=>s+days(t),0);
+  $('allStats').innerHTML=[[trips.length,'Reisen'],[d,'Reisetage'],[nf(km),'km gefahren']].map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  let lb='';try{lb=localStorage.getItem(LSB)}catch{}
+  $('lastBk').textContent=lb?'Letztes Backup: '+new Date(+lb).toLocaleDateString('de-CH')+'.':'Noch kein Backup gespeichert.';
+  if(!list.length){$('tripList').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3 style="font-size:28px">Noch keine Reise eingetragen</h3><p>Lege deine erste Reise an – oder schau dir an, wie eine ausgefüllte Reise aussieht.</p><div class="row" style="justify-content:center"><button class="pri" data-act="new">+ Neue Reise</button><button data-act="sample">Beispielreise anzeigen</button></div></div>`;return}
+  $('tripList').innerHTML=list.map(t=>{const n=days(t),s=total(t);return `<button class="trip" data-open="${esc(t.id)}"><div class="cv"><h3>${esc(t.title||'Ohne Titel')}</h3><small>${esc(fd(t.from,1))}${t.to?' – '+esc(fd(t.to,1)):''}${n?' · '+n+' Tage':''}</small></div><div class="bd"><div><b>${esc(money(s))}</b><br><span>Total</span></div><div><b>${n?esc(money(s/n)):'–'}</b><br><span>pro Tag</span></div><div><b>${(t.diary||[]).length}</b><br><span>Einträge</span></div></div></button>`}).join('');
+}
+function renderTrip(){
+  const t=cur;if(!t)return;
+  const n=days(t),s=total(t),cats=catsOf(t);
+  $('tTitle').textContent=t.title||'Ohne Titel';
+  $('tSub').textContent=[t.from?fd(t.from,1)+(t.to?' – '+fd(t.to,1):''):'',n?n+' Tage':'',t.note||''].filter(Boolean).join(' · ');
+  $('tStats').innerHTML=[[money(s),'Total'],[n?money(s/n):'–','pro Tag'],[t.km?nf(t.km)+' km':'–','Strecke'],[(t.costs||[]).length,'Ausgaben']].map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===ui.tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+ui.tab));
+  const opts=cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  if($('cCat').dataset.k!==opts){const v=$('cCat').value;$('cCat').innerHTML=opts;$('cCat').dataset.k=opts;if(cats.includes(v))$('cCat').value=v}
+  const di=[...(t.diary||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  $('diaryList').innerHTML=di.length?di.map(e=>`<div class="entry">${t.weather?.[e.date]?.sky?`<span class="w" title="${esc(skyOf(t.weather[e.date].sky)?.[2])}">${skyOf(t.weather[e.date].sky)?.[1]||''}</span>`:''}<span class="d">${esc(fd(e.date))}${e.date2?' – '+esc(fd(e.date2)):''}</span><span class="t">${esc(e.text)}</span> <span class="act"><button class="ghost" data-ed="${esc(e.id)}" aria-label="Eintrag bearbeiten">bearbeiten</button></span></div>`).join(''):'<p class="entry" style="color:var(--muted)">Noch kein Eintrag. Schreib oben, was ihr heute erlebt habt.</p>';
+  const rows=[...(t.costs||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.ts-b.ts);
+  const sums=cats.map(c=>rows.filter(r=>r.cat===c).reduce((a,r)=>a+chf(r),0));
+  const chfTxt=r=>r.cur&&r.cur!==BASE&&!(r.rate>0)?'offen':nf(chf(r),2);
+  const other=rows.filter(r=>!cats.includes(r.cat));
+  $('ledger').innerHTML=`<thead><tr><th>Datum</th><th class="name">Beschreibung</th>${cats.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`+
+   (rows.length?rows.map(r=>`<tr class="rowx" data-ec="${esc(r.id)}" tabindex="0"><td class="dt">${esc(fd(r.date))}</td><td class="name">${esc(r.desc)}${r.cur&&r.cur!==BASE?`<small class="orig">${esc(nf(+r.amount,2))} ${esc(r.cur)}${r.pending?' · Kurs folgt':''}</small>`:''}</td>${cats.map(c=>`<td class="num">${r.cat===c?esc(chfTxt(r)):''}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cats.length+2}" style="text-align:center;color:var(--muted);padding:20px">Noch keine Ausgaben.</td></tr>`)+
+   `<tr class="sum"><td></td><td class="name">${esc(nf(s,2))} CHF</td>${sums.map(v=>`<td class="num">${esc(nf(v,2))}</td>`).join('')}</tr></tbody>`;
+  const col=c=>COLORS[Math.max(0,cats.indexOf(c))%COLORS.length];
+  $('costList').innerHTML=rows.length?rows.map(r=>`<button type="button" class="crow" data-ec="${esc(r.id)}"><span class="d">${esc(fd(r.date))}</span><span class="t">${esc(r.desc)}<small><i class="dot" style="background:${col(r.cat)}"></i>${esc(r.cat)}${r.cur&&r.cur!==BASE?` · ${esc(nf(+r.amount,2))} ${esc(r.cur)}`:''}${r.litres?` · ${esc(t1(r.litres))} l`:''}${r.pending?' · Kurs folgt':''}</small></span><b>${esc(chfTxt(r))}</b></button>`).join('')+
+    `<div class="csum">${cats.map((c,i)=>`<span><i class="dot" style="background:${col(c)}"></i>${esc(c)}</span><span style="text-align:right">${esc(nf(sums[i],2))}</span>`).join('')}<strong>Total CHF</strong><strong style="text-align:right">${esc(nf(s,2))}</strong></div>`
+    :'<p class="note" style="text-align:center;padding:10px 0">Noch keine Ausgaben.</p>';
+  const pend=rows.filter(r=>r.pending),noRate=pend.filter(r=>!(r.rate>0)).length;
+  $('rateNote').hidden=!pend.length;
+  $('rateNote').textContent=pend.length?`${pend.length===1?'1 Ausgabe wartet':pend.length+' Ausgaben warten'} auf den Tageskurs.${noRate?` ${noRate===1?'1 davon fehlt':noRate+' davon fehlen'} noch im Total.`:' Bis dahin rechnet die App mit einem vorläufigen Kurs.'}`:'';
+  $('placeList').innerHTML=(t.places||[]).length?[...t.places].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(p=>placeCard(p,t)).join(''):'<p class="note" style="font-size:15px">Noch kein Stellplatz. Halte fest, wo ihr übernachtet habt und ob ihr wiederkommen würdet.</p>';
+  fuelVis('c');
+  const max=Math.max(1,...sums);
+  $('catBars').innerHTML=cats.map((c,i)=>`<div class="bar"><span>${esc(c)}</span><span class="tr"><i style="width:${(sums[i]/max*100).toFixed(1)}%;background:${COLORS[i%COLORS.length]}"></i></span><b>${esc(money(sums[i]))}</b></div>`).join('')+
+    `<div class="bar" style="border-top:1px solid var(--line);padding-top:10px"><strong>Total</strong><span></span><b>${esc(money(s))}</b></div>`+
+    (n?`<p class="note">${n} Tage → ${esc(money(s/n))} pro Tag</p>`:'')+
+    (other.length?`<p class="note">${other.length} Ausgabe(n) mit gelöschter Kategorie sind im Total enthalten.</p>`:'');
+  const byCur={};rows.forEach(r=>{const c=r.cur||BASE;(byCur[c]||={orig:0,chf:0});byCur[c].orig+=+r.amount||0;byCur[c].chf+=chf(r)});
+  const cm=Math.max(1,...Object.values(byCur).map(v=>v.chf));
+  $('curBars').innerHTML=Object.keys(byCur).length?Object.entries(byCur).map(([c,v],i)=>`<div class="bar"><span>${esc(money(v.orig,c))}</span><span class="tr"><i style="width:${(v.chf/cm*100).toFixed(1)}%;background:${COLORS[(i+4)%COLORS.length]}"></i></span><b>${esc(money(v.chf))}</b></div>`).join(''):'<p class="note">Noch keine Ausgaben.</p>';
+  renderWx(t);
+  for(const [k,id] of [['km','vKm'],['hrs','vHrs'],['cons','vCons']])if(document.activeElement!==$(id))$(id).value=t[k]??'';
+  const fs=fuelStats(t),km=+t.km||0,h=+t.hrs||0,co=+t.cons||fs.cons,fuel=rows.filter(r=>isFuel(r.cat)).reduce((a,r)=>a+chf(r),0);
+  $('vCons').placeholder=fs.cons?nf(fs.cons,1):'';
+  $('driveStats').innerHTML=[[km&&h?nf(km/h)+' km/h':'–','Ø Geschwindigkeit'],[fs.cons?nf(fs.cons,1)+' l':'–','pro 100 km, aus Tankungen'],fs.litres?[t1(fs.litres)+' l','getankt']:[km&&co?nf(km*co/100)+' l':'–','Treibstoff (ca.)'],[km?money(s/km):'–','Kosten pro km (alles)'],[km&&fuel?money(fuel/km):'–','Treibstoff pro km']].map(([v,l])=>`<div class="stat"><b style="font-size:22px">${esc(v)}</b><span>${l}</span></div>`).join('');
+  $('fuelNote').textContent=fs.msg;
+}
+
+/* ---------- Aktionen ---------- */
+function openTrip(id){cur=trips.find(t=>t.id===id);if(!cur)return;ui.view='trip';ui.trip=id;
+  $('cCur').value=cur.lastCur||cur.cur||BASE;$('cDate').value=clampDate(cur);$('wDate').value=clampDate(cur);loadWx();newRate.upd();render();window.scrollTo(0,0)}
+const clampDate=t=>{const d=today();return t.from&&d<t.from?t.from:t.to&&d>t.to?t.to:d};
+function tripDialog(t){
+  $('dlgTripH').textContent=t?'Reise bearbeiten':'Neue Reise';
+  $('tName').value=t?.title||'';$('tFrom').value=t?.from||today();$('tTo').value=t?.to||'';$('tCur').value=t?.cur||'EUR';
+  $('tCats').value=(t?catsOf(t):DEF_CATS).join(', ');$('tNote').value=t?.note||'';
+  $('fTrip').dataset.id=t?.id||'';$('dlgTrip').showModal();
+}
+$('fTrip').addEventListener('submit',e=>{
+  const id=e.target.dataset.id,cats=$('tCats').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const data={title:$('tName').value.trim(),from:$('tFrom').value,to:$('tTo').value,cur:$('tCur').value,cats:cats.length?cats:DEF_CATS,note:$('tNote').value.trim()};
+  let t;if(id){t=trips.find(x=>x.id===id);Object.assign(t,data)}else{t={id:uidGen(),...data,diary:[],costs:[],created:Date.now()};trips.push(t)}
+  persist(t);openTrip(t.id);
+});
+$('tCancel').onclick=()=>$('dlgTrip').close();
+$('newTrip').onclick=()=>tripDialog(null);
+$('editTrip').onclick=()=>tripDialog(cur);
+$('back').onclick=()=>{ui.view='home';cur=null;render()};
+$('tripList').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o)return openTrip(o.dataset.open);
+  const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='new')tripDialog(null);
+  if(a.dataset.act==='sample'){const t=sample();trips.push(t);persist(t);openTrip(t.id)}
+});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;render()}});
+
+$('fDiary').addEventListener('submit',e=>{
+  e.preventDefault();const text=$('dText').value.trim();if(!text||!cur)return;
+  (cur.diary||=[]).push({id:uidGen(),date:$('dDate').value,date2:$('dDate2').value,text});
+  persist(cur);$('dText').value='';$('dDate2').value='';render();toast('Eintrag gespeichert');
+});
+$('diaryList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ed]');if(!b)return;const en=cur.diary.find(x=>x.id===b.dataset.ed);
+  $('gDate').value=en.date||'';$('gDate2').value=en.date2||'';$('gText').value=en.text;$('fDiaryE').dataset.id=en.id;$('dlgDiary').showModal();
+});
+$('fDiaryE').addEventListener('submit',e=>{const en=cur.diary.find(x=>x.id===e.target.dataset.id);if(!en)return;Object.assign(en,{date:$('gDate').value,date2:$('gDate2').value,text:$('gText').value.trim()});persist(cur);render()});
+$('gCancel').onclick=()=>$('dlgDiary').close();
+$('gDel').onclick=()=>{const id=$('fDiaryE').dataset.id,i=cur.diary.findIndex(x=>x.id===id);const t=cur,[en]=t.diary.splice(i,1);persist(t);$('dlgDiary').close();render();toast('Eintrag gelöscht',()=>{t.diary.splice(i,0,en);persist(t);render()})};
+
+const fuelVis=p=>{$(p+'Fuel').hidden=!isFuel($(p+'Cat').value)};
+['c','e'].forEach(p=>$(p+'Cat').addEventListener('change',()=>fuelVis(p)));
+function bad(id,msg){$(id).setCustomValidity(msg);$(id).reportValidity();return null}
+function readCost(p){
+  const amt=num($(p+'Amt').value),c=$(p+'Cur').value,raw=$(p+'Rate').value.trim();
+  if(isNaN(amt))return bad(p+'Amt','Bitte einen Betrag eingeben, z. B. 22.50');
+  let rate=1,pending;
+  if(c!==BASE){
+    rate=raw?num(raw):0;
+    if(raw&&!(rate>0))return bad(p+'Rate','Bitte Kurs eintragen: 1 '+c+' = ? CHF');
+    if(!raw||rateSrc[p+'Rate']==='open')pending=true;
+  }
+  const v={amount:Math.round(amt*100)/100,cur:c,rate,pending,litres:undefined,odo:undefined,full:undefined};
+  if(isFuel($(p+'Cat').value)){
+    for(const [k,id] of [['litres',p+'Lit'],['odo',p+'Odo']]){
+      const x=$(id).value.trim();if(!x)continue;
+      // Kilometerstand immer ganzzahlig, Punkt und Hochkomma sind dort Tausendertrennung
+      const y=k==='odo'?parseInt(x.replace(/\D/g,''),10):num(x);
+      if(!(y>0))return bad(id,'Bitte eine Zahl eingeben');v[k]=y;
+    }
+    if(v.litres||v.odo)v.full=$(p+'Full').checked;
+  }
+  return v;
+}
+['Amt','Rate','Lit','Odo'].forEach(x=>['c','e'].forEach(p=>$(p+x).addEventListener('input',()=>$(p+x).setCustomValidity(''))));
+$('fCost').addEventListener('submit',e=>{
+  e.preventDefault();const v=readCost('c');if(!v)return;
+  (cur.costs||=[]).push({id:uidGen(),date:$('cDate').value,desc:$('cDesc').value.trim(),cat:$('cCat').value,...v,ts:Date.now()});
+  cur.lastCur=v.cur;persist(cur);['cDesc','cAmt','cLit','cOdo'].forEach(i=>$(i).value='');$('cFull').checked=true;$('cDesc').focus();
+  if(rateSrc.cRate!=='auto')newRate.upd();
+  render();
+  toast(v.cur===BASE?'Gespeichert':v.rate?`Gespeichert: ${money(v.amount,v.cur)} = ${money(v.amount*v.rate)}`:'Gespeichert, der Kurs folgt');
+  if(v.pending)fillRates();
+});
+function editCost(id){
+  const c=cur.costs.find(x=>x.id===id);if(!c)return;
+  $('eCat').innerHTML=[...new Set([...catsOf(cur),c.cat])].map(x=>`<option>${esc(x)}</option>`).join('');
+  $('eDate').value=c.date||'';$('eCat').value=c.cat;$('eAmt').value=c.amount;$('eDesc').value=c.desc;$('eCur').value=c.cur||BASE;
+  editRate.stop();const fx=c.cur&&c.cur!==BASE;showRate('eRate','eInfo',c.cur||BASE);
+  $('eRate').value=fx?(c.rate||''):1;rateSrc.eRate=c.pending?'open':'auto';
+  $('eInfo').textContent=!fx?'':c.pending?'Der Tageskurs wird noch nachgeholt.':`Gespeicherter Kurs: 1 ${c.cur} = ${nf(+c.rate,4)} CHF`;
+  $('eLit').value=c.litres??'';$('eOdo').value=c.odo??'';$('eFull').checked=c.full!==false;fuelVis('e');
+  $('fCostE').dataset.id=id;$('dlgCost').showModal();
+}
+for(const id of ['ledger','costList'])$(id).addEventListener('click',e=>{const r=e.target.closest('[data-ec]');if(r)editCost(r.dataset.ec)});
+$('ledger').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-ec]');if(r)editCost(r.dataset.ec)}});
+$('fCostE').addEventListener('submit',e=>{const c=cur.costs.find(x=>x.id===e.target.dataset.id);if(!c)return;const v=readCost('e');if(!v){e.preventDefault();return}Object.assign(c,{date:$('eDate').value,cat:$('eCat').value,desc:$('eDesc').value.trim(),...v});persist(cur);render();if(v.pending)fillRates()});
+$('eCancel').onclick=()=>$('dlgCost').close();
+$('eDel').onclick=()=>{const id=$('fCostE').dataset.id,i=cur.costs.findIndex(x=>x.id===id);const t=cur,[c]=t.costs.splice(i,1);persist(t);$('dlgCost').close();render();toast('Ausgabe gelöscht',()=>{t.costs.splice(i,0,c);persist(t);render()})};
+
+$('fDrive').addEventListener('input',e=>{
+  const k={vKm:'km',vHrs:'hrs',vCons:'cons'}[e.target.id];if(!k)return;
+  const v=num(e.target.value);cur[k]=isNaN(v)?null:v;const t=cur;clearTimeout(t._t);t._t=setTimeout(()=>{delete t._t;persist(t)},500);render();
+});
+$('fDrive').addEventListener('submit',e=>e.preventDefault());
+
+/* ---------- Stellplätze ---------- */
+let pStars=0;
+$('pStars').insertAdjacentHTML('beforeend',[1,2,3,4,5].map(n=>`<button type="button" data-st="${n}" aria-label="${n} von 5 Sternen">☆</button>`).join(''));
+const setStars=n=>{pStars=n;document.querySelectorAll('#pStars [data-st]').forEach(b=>{b.textContent=+b.dataset.st<=n?'★':'☆';b.setAttribute('aria-pressed',+b.dataset.st===n)})};
+$('pStars').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setStars(+b.dataset.st===pStars?0:+b.dataset.st)});
+function placeDialog(p){
+  $('dlgPlaceH').textContent=p?'Stellplatz bearbeiten':'Neuer Stellplatz';
+  $('pName').value=p?.name||'';$('pSpot').value=p?.spot||'';$('pNights').value=p?.nights??'';$('pDate').value=p?p.date||'':clampDate(cur);
+  $('pPrice').value=p?.price??'';$('pCur').value=p?.cur||cur.lastCur||cur.cur||BASE;$('pNote').value=p?.note||'';setStars(p?.stars||0);
+  $('pDel').hidden=!p;$('pCostL').hidden=!!p;$('pCost').checked=false;$('pCostT').textContent=`Preis auch bei den Ausgaben eintragen (${nightCat(cur)})`;
+  $('fPlace').dataset.id=p?.id||'';$('dlgPlace').showModal();
+}
+['pPrice','pNights'].forEach(i=>$(i).addEventListener('input',()=>$(i).setCustomValidity('')));
+$('pCost').addEventListener('change',()=>$('pPrice').setCustomValidity(''));
+$('fPlace').addEventListener('submit',e=>{
+  const price=num($('pPrice').value),n=num($('pNights').value),toCost=!$('pCostL').hidden&&$('pCost').checked;
+  if(isNaN(price)&&($('pPrice').value.trim()||toCost)){e.preventDefault();return bad('pPrice','Bitte einen Preis eingeben, z. B. 22.50')}
+  if($('pNights').value.trim()&&!(n>=1)){e.preventDefault();return bad('pNights','Bitte eine Zahl eingeben')}
+  const id=e.target.dataset.id;
+  const d={name:$('pName').value.trim(),spot:$('pSpot').value.trim(),nights:n>=1?Math.round(n):null,date:$('pDate').value,price:isNaN(price)?null:Math.round(price*100)/100,cur:$('pCur').value,stars:pStars,note:$('pNote').value.trim()};
+  if(id)Object.assign(cur.places.find(x=>x.id===id),d);else (cur.places||=[]).push({id:uidGen(),...d});
+  if(toCost){
+    const fx=d.cur!==BASE;
+    (cur.costs||=[]).push({id:uidGen(),date:d.date||clampDate(cur),desc:d.name+(d.nights>1?` ${d.nights}×`:''),cat:nightCat(cur),amount:d.price,cur:d.cur,rate:fx?0:1,pending:fx||undefined,ts:Date.now()});
+  }
+  persist(cur);render();toast(toCost?'Stellplatz und Ausgabe gespeichert':'Stellplatz gespeichert');if(toCost)fillRates();
+});
+$('newPlace').onclick=()=>placeDialog(null);
+$('pCancel').onclick=()=>$('dlgPlace').close();
+$('pDel').onclick=()=>{const t=cur,i=t.places.findIndex(x=>x.id===$('fPlace').dataset.id),[p]=t.places.splice(i,1);persist(t);$('dlgPlace').close();render();toast('Stellplatz gelöscht',()=>{t.places.splice(i,0,p);persist(t);render()})};
+$('placeList').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)placeDialog(cur.places.find(p=>p.id===b.dataset.pl))});
+$('allPlacesList').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b){ui.tab='places';openTrip(b.dataset.pt)}});
+$('plSearch').addEventListener('input',renderAllPlaces);
+
+/* ---------- Wetter ---------- */
+$('wSky').insertAdjacentHTML('beforeend',SKY.map(([k,i,l])=>`<button type="button" data-sky="${k}" aria-pressed="false"><span>${i}</span>${l}</button>`).join(''));
+let wSky='';
+const setSky=k=>{wSky=k;document.querySelectorAll('#wSky [data-sky]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sky===k))};
+$('wSky').addEventListener('click',e=>{const b=e.target.closest('[data-sky]');if(b)setSky(wSky===b.dataset.sky?'':b.dataset.sky)});
+function loadWx(){
+  const w=cur?.weather?.[$('wDate').value];
+  setSky(w?.sky||'');$('wMax').value=w?.max??'';$('wMin').value=w?.min??'';$('wNote').value=w?.note||'';
+  $('wDel').hidden=!w;$('wSave').textContent=w?'Änderung speichern':'Speichern';
+}
+$('wDate').addEventListener('change',loadWx);
+const tnum=v=>{const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+$('fWx').addEventListener('submit',e=>{
+  e.preventDefault();if(!cur)return;const d=$('wDate').value;if(!d)return;
+  const w={sky:wSky,max:tnum($('wMax').value),min:tnum($('wMin').value),note:$('wNote').value.trim()};
+  if(!w.sky&&w.max==null&&w.min==null&&!w.note)return toast('Bitte ein Wetter antippen');
+  (cur.weather||={})[d]=w;persist(cur);
+  // weiter zum nächsten Tag ohne Eintrag
+  const nx=pd(d);nx.setDate(nx.getDate()+1);const ni=iso(nx);
+  if(!cur.to||ni<=cur.to)$('wDate').value=ni;
+  loadWx();render();toast('Wetter vom '+fd(d)+' gespeichert');
+});
+$('wDel').onclick=()=>{const t=cur,d=$('wDate').value,w=t.weather?.[d];if(!w)return;delete t.weather[d];persist(t);loadWx();render();toast('Wetter gelöscht',()=>{t.weather[d]=w;persist(t);loadWx();render()})};
+$('wxList').addEventListener('click',e=>{const b=e.target.closest('[data-wd]');if(!b)return;$('wDate').value=b.dataset.wd;loadWx();$('fWx').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+const t1=n=>new Intl.NumberFormat('de-CH',{maximumFractionDigits:1}).format(n);
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function tripDays(t){
+  const set=new Set(Object.keys(t.weather||{}));
+  const a=pd(t.from),b=pd(t.to);
+  if(a&&b&&b>=a&&(b-a)/864e5<400)for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1))set.add(iso(d));
+  return [...set].sort();
+}
+function wxStats(t){
+  const ws=Object.entries(t.weather||{});
+  const cnt={};ws.forEach(([,w])=>{if(w.sky)cnt[w.sky]=(cnt[w.sky]||0)+1});
+  const mx=ws.filter(([,w])=>w.max!=null),mn=ws.filter(([,w])=>w.min!=null);
+  const hot=mx.sort((a,b)=>b[1].max-a[1].max)[0],cold=mn.sort((a,b)=>a[1].min-b[1].min)[0];
+  return {n:ws.length,cnt,avg:mx.length?mx.reduce((s,[,w])=>s+w.max,0)/mx.length:null,hot,cold};
+}
+function renderWx(t){
+  const st=wxStats(t),n=days(t);
+  const sunny=(st.cnt.sun||0)+(st.cnt.part||0),wet=(st.cnt.rain||0)+(st.cnt.storm||0)+(st.cnt.snow||0);
+  const big=[[sunny,'Sonnentage'],[wet,'Regentage'],[st.avg!=null?nf(st.avg,1)+' °C':'–','Ø Höchsttemperatur']];
+  const max=Math.max(1,...Object.values(st.cnt));
+  $('wxSum').innerHTML=st.n?`<div class="wxbig">${big.map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+   <div class="bars">${SKY.filter(([k])=>st.cnt[k]).map(([k,i,l],j)=>`<div class="bar"><span>${i} ${esc(l)}</span><span class="tr"><i style="width:${(st.cnt[k]/max*100).toFixed(1)}%;background:${COLORS[j%COLORS.length]}"></i></span><b>${st.cnt[k]}×</b></div>`).join('')}</div>
+   <p class="note">${st.hot?`Wärmster Tag: ${esc(fd(st.hot[0]))} mit ${esc(t1(st.hot[1].max))} °C. `:''}${st.cold?`Kälteste Nacht: ${esc(fd(st.cold[0]))} mit ${esc(t1(st.cold[1].min))} °C. `:''}${n?`${st.n} von ${n} Tagen eingetragen.`:''}</p>`
+   :'<p class="note" style="font-size:15px">Noch kein Wetter eingetragen. Wähle oben einen Tag und tippe an, wie das Wetter war.</p>';
+  const ds=tripDays(t);
+  $('wxList').innerHTML=ds.length?ds.map(d=>{const w=t.weather?.[d],s=w&&skyOf(w.sky),dt=pd(d);
+    const temp=w&&(w.max!=null||w.min!=null)?[w.max!=null?t1(w.max)+'°':'',w.min!=null?t1(w.min)+'°':''].filter(Boolean).join(' / '):'';
+    return `<button type="button" class="wxrow${w?'':' none'}" data-wd="${esc(d)}"><span class="d">${WD[dt.getDay()]} ${esc(fd(d))}</span><span class="i">${s?s[1]:'·'}</span><span>${w?esc(s?.[2]||''):'noch offen'}</span><b>${esc(temp)}</b>${w?.note?`<span class="n">${esc(w.note)}</span>`:''}</button>`}).join('')
+   :'<p class="note">Trage bei der Reise ein Von- und Bis-Datum ein, dann erscheinen hier alle Tage.</p>';
+}
+
+/* ---------- Export & Backup ---------- */
+function dl(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const fname=s=>(s||'reise').replace(/[^\wäöüÄÖÜ\- ]/g,'').trim().replace(/\s+/g,'_');
+function csv(t){
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',cats=catsOf(t);
+  const L=[['Datum','Beschreibung','Betrag','Währung','Kurs',...cats.map(c=>c+' CHF'),'Liter','Kilometerstand'].map(q).join(';')];
+  [...(t.costs||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(c=>L.push([fd(c.date,1),c.desc,nf(+c.amount,2),c.cur||BASE,c.cur&&c.cur!==BASE?(c.rate>0?nf(+c.rate,4):'offen'):'1',...cats.map(k=>k===c.cat?nf(chf(c),2):''),c.litres??'',c.odo??''].map(q).join(';')));
+  return '\ufeff'+L.join('\r\n');
+}
+function wxLine(t){const st=wxStats(t);if(!st.n)return '';return 'Wetter: '+SKY.filter(([k])=>st.cnt[k]).map(([k,i,l])=>`${st.cnt[k]}× ${l}`).join(', ')+(st.avg!=null?` · Ø ${nf(st.avg,1)} °C`:'')}
+function summary(t){
+  const cats=catsOf(t),n=days(t),s=total(t);
+  const sums=cats.map(c=>(t.costs||[]).filter(r=>r.cat===c).reduce((a,r)=>a+chf(r),0));
+  return [t.title,`${fd(t.from,1)} – ${fd(t.to,1)}${n?' ('+n+' Tage)':''}`,'',...cats.map((c,i)=>`${c}: ${money(sums[i])}`),`Total: ${money(s)}`,(t.costs||[]).some(c=>c.pending)?'(einzelne Wechselkurse noch offen)':'',n?`Pro Tag: ${money(s/n)}`:'',t.km?`Strecke: ${nf(t.km)} km`:'',t.hrs?`Fahrzeit: ${nf(t.hrs,1)} h`:'',t.km&&t.hrs?`Ø ${nf(t.km/t.hrs)} km/h`:'',(+t.cons||fuelStats(t).cons)?`Verbrauch: ${nf(+t.cons||fuelStats(t).cons,1)} l/100 km`:'',wxLine(t)].filter((x,i)=>x!==''||i===2).join('\n');
+}
+$('cpTxt').onclick=async()=>{const txt=summary(cur);try{await navigator.clipboard.writeText(txt);toast('Abrechnung kopiert')}catch{dl(fname(cur.title)+'.txt',new Blob([txt],{type:'text/plain'}))}};
+$('dlCsv').onclick=()=>dl(fname(cur.title)+'.csv',new Blob([csv(cur)],{type:'text/csv'}));
+const bkText=()=>JSON.stringify({app:'reisebuch',version:1,saved:new Date().toISOString(),trips:JSON.parse(asJson(trips))},null,1);
+// Chrome erlaubt beim Teilen keine .json-Dateien, darum .txt mit gleichem Inhalt
+const bkFileObj=()=>new File([bkText()],'Reisebuch-Backup-'+today()+'.txt',{type:'text/plain'});
+const canShare=(()=>{try{return !!navigator.canShare?.({files:[new File(['x'],'x.txt',{type:'text/plain'})]})}catch{return false}})();
+function bkDone(msg){put(LSB,Date.now());put(LSC,0);try{localStorage.removeItem(LSF)}catch{}put(LSZ,0);backupBanner();if(ui.view==='home')renderHome();toast(msg)}
+function bkDownload(){dl('Reisebuch-Backup-'+today()+'.json',new Blob([bkText()],{type:'application/json'}));bkDone('Backup gespeichert (Ordner „Downloads“)')}
+async function bkSend(){
+  if(!canShare)return bkDownload();
+  try{await navigator.share({files:[bkFileObj()],title:'Reisebuch-Backup'});bkDone('Backup gesendet')}
+  catch(e){if(e?.name!=='AbortError')bkDownload()}
+}
+$('bkShare').hidden=!canShare;
+$('bkShare').onclick=$('bkNow').onclick=bkSend;
+$('bkSave').onclick=bkDownload;
+$('bkLater').onclick=()=>{put(LSZ,Date.now()+3*864e5);backupBanner()};
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let data;try{data=JSON.parse(await f.text())}catch{return toast('Diese Datei ist kein Reisebuch-Backup')}
+  const list=Array.isArray(data?.trips)?data.trips.filter(t=>t&&typeof t.id==='string'):null;
+  if(!list)return toast('Diese Datei ist kein Reisebuch-Backup');
+  const neu=list.filter(t=>!trips.some(x=>x.id===t.id)).length,upd=list.length-neu;
+  ask('Backup laden?',`${list.length} Reise(n) gefunden: ${neu} neu${upd?`, ${upd} vorhanden (werden durch die Version im Backup ersetzt)`:''}. Andere Reisen bleiben erhalten.`,'Laden',()=>{
+    const before=JSON.stringify(trips);
+    list.forEach(t=>{const i=trips.findIndex(x=>x.id===t.id);if(i>=0)trips[i]=t;else trips.push(t)});save();render();fillRates();
+    toast('Backup geladen',()=>{trips=JSON.parse(before);save();render()});
+  });
+});
+function ask(h,p,yes,fn){$('askH').textContent=h;$('askP').textContent=p;$('askYes').textContent=yes;$('dlgAsk').returnValue='';$('dlgAsk').showModal();$('dlgAsk').addEventListener('close',()=>{if($('dlgAsk').returnValue==='yes')fn()},{once:true})}
+$('delTrip').onclick=()=>ask('Reise löschen?',`„${cur.title}“ mit allen Einträgen und Ausgaben wird gelöscht.`,'Löschen',()=>{const t=cur;trips=trips.filter(x=>x!==t);save();ui.view='home';cur=null;render();toast('Reise gelöscht',()=>{trips.push(t);save();openTrip(t.id)})});
+
+let tt,undoFn;
+function toast(msg,fn){$('toastT').textContent=msg;undoFn=fn;$('toastU').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?7000:2500)}
+$('toastU').onclick=()=>{undoFn?.();undoFn=null;$('toast').hidden=true};
+
+function sample(){
+  const y=new Date().getFullYear(),D=(d,m)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const c=(d,m,desc,cat,amount,cu='EUR')=>({id:uidGen(),date:D(d,m),desc,cat,amount,cur:cu,rate:cu==='EUR'?0.94:1,ts:Date.now()});
+  const e=(d,text)=>({id:uidGen(),date:D(d,6),date2:'',text});
+  const w=(sky,max,min,note='')=>({sky,max,min,note});
+  return {id:uidGen(),sample:true,title:'Beispiel: Rund um den Bodensee',from:D(8,6),to:D(13,6),cur:'EUR',lastCur:'EUR',cats:DEF_CATS,note:'Erfundene Beispieldaten – frei löschbar',km:480,hrs:9,created:Date.now(),
+   diary:[e(8,'Abfahrt am Nachmittag, erster Abend direkt am See.'),e(9,'Velotour am Ufer entlang, 34 km. Glace im Hafen.'),e(10,'Regentag: ausgeschlafen, gelesen und gekocht.'),e(11,'Weiter ans andere Ufer. Altstadt angeschaut.'),e(13,'Gemütliche Heimfahrt.')],
+   weather:{[D(8,6)]:w('part',22,13),[D(9,6)]:w('sun',26,14,'perfektes Velowetter'),[D(10,6)]:w('rain',17,12),[D(11,6)]:w('cloud',20,11),[D(12,6)]:w('sun',25,13)},
+   costs:[{...c(8,6,'Volltanken vor der Abfahrt','Benzin',78,'CHF'),litres:43,odo:52140,full:true},c(8,6,'Einkauf','Diverses',46.3),c(9,6,'Glace','Diverses',9),c(11,6,'Camping Seeblick 3×','Nacht',96),c(11,6,'Znacht in der Altstadt','Diverses',52.5),c(12,6,'Stellplatz am Hafen 2×','Nacht',36),{...c(13,6,'Tanken','Benzin',68.4),litres:38,odo:52540,full:true},c(13,6,'Maut','Maut',9.9)],
+   places:[{id:uidGen(),name:'Camping Seeblick',spot:'24',nights:3,date:D(8,6),price:96,cur:'EUR',stars:5,note:'Ruhig, direkt am Wasser.'},{id:uidGen(),name:'Stellplatz am Hafen',spot:'',nights:2,date:D(11,6),price:36,cur:'EUR',stars:3,note:'Zentral, aber abends etwas laut.'}]};
+}
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+load();$('dDate').value=today();$('cDate').value=today();render();backupBanner();
+try{localStorage.setItem('reisebuch.test','1');localStorage.removeItem('reisebuch.test')}catch{note('Achtung: Dieser Browser erlaubt kein Speichern. Bitte die App in Chrome öffnen.')}
+fillRates();
+}
+</script>
+</body>
+</html>
